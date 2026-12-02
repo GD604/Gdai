@@ -1,0 +1,121 @@
+
+import json
+import urllib.request
+import urllib.error
+
+# ==================================
+# YOUR ORIGINAL AI ENGINE
+# ==================================
+
+AI_NAME = "MY ORIGINAL AI"
+
+MODEL = "qwen2.5:0.5b"
+
+OLLAMA_URL = "http://localhost:11434/api/chat"
+
+SYSTEM_PROMPT = """
+You are an advanced general-purpose AI assistant.
+
+Your capabilities include:
+- General knowledge
+- Mathematics
+- Python programming
+- Software engineering
+- Debugging
+- Research assistance
+- Logical reasoning
+- Creative writing
+
+Give accurate, clear and useful answers.
+Explain your reasoning in understandable steps.
+Help users write, understand and debug code.
+Never pretend to have capabilities you do not possess.
+"""
+
+conversation = [
+    {
+        "role": "system",
+        "content": SYSTEM_PROMPT
+    }
+]
+
+
+def ask_ai(question):
+
+    conversation.append({
+        "role": "user",
+        "content": question
+    })
+
+    payload = {
+        "model": MODEL,
+        "messages": conversation,
+        "stream": False
+    }
+
+    data = json.dumps(payload).encode("utf-8")
+
+    request = urllib.request.Request(
+        OLLAMA_URL,
+        data=data,
+        headers={
+            "Content-Type": "application/json"
+        }
+    )
+
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=180
+        ) as response:
+
+            result = json.loads(
+                response.read().decode("utf-8")
+            )
+
+        answer = result["message"]["content"]
+
+        conversation.append({
+            "role": "assistant",
+            "content": answer
+        })
+
+        return answer
+
+    except urllib.error.URLError as error:
+        return (
+            "AI connection error. "
+            "Check that Ollama is running and "
+            "the selected model is installed. "
+            + str(error)
+        )
+
+    except Exception as error:
+        return "AI error: " + str(error)
+
+
+def main():
+
+    print("=" * 45)
+    print(AI_NAME)
+    print("Your personal AI engine")
+    print("=" * 45)
+
+    while True:
+
+        question = input("\nYou: ").strip()
+
+        if question.lower() in ["exit", "quit"]:
+            print("AI shutting down.")
+            break
+
+        if not question:
+            continue
+
+        answer = ask_ai(question)
+
+        print("\nAI:", answer)
+
+
+if __name__ == "__main__":
+    main()
